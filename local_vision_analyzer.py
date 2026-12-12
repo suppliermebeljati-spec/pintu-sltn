@@ -38,20 +38,41 @@ SITE_BASE_URL = "https://www.furnituresultan.com"
 LOCKED_TITLE_PREFIX = "Pintu Kayu Jati Klasik Duco"
 LOCKED_LABELS = ["Pintu"]
 
-SYSTEM_PROMPT = """You are a senior Indonesian furniture copywriter for Sultan Furniture Jepara.
-Analyze the provided luxury carved teak wood door (Pintu Kayu Jati Klasik) photo.
+FANTASTIC_PRICES_IDR = [
+    "750000000",
+    "850000000",
+    "950000000",
+    "1150000000",
+    "1250000000",
+    "1350000000",
+    "1500000000",
+]
+
+SYSTEM_PROMPT = """You are a senior Indonesian luxury furniture visual analyst & SEO copywriter for Sultan Furniture Jepara.
+Carefully inspect ALL attached photos (Foto 1 to Foto N) of this Pintu Kayu Jati Klasik Duco.
+Observe real visual details in each photo: exact duco color (putih bersih, broken white, ivory, hitam, gold leaf, dll.), door configuration (single/double kupu-tarung, lengkung/arch or kotak), carving/panel profile, glass/hardware, and camera angle.
 Return ONLY valid JSON with these exact keys:
 {
-  "description": "1-2 concise Indonesian sentences describing the door carving & craftsmanship (max 150 chars).",
-  "intro_p1": "1 natural Indonesian paragraph (2-3 sentences) describing the aesthetic, relief carving, and grandeur of this door.",
-  "intro_p2": "1 natural Indonesian paragraph (2-3 sentences) describing Sultan Furniture Jepara hand-carved finishing and suitability for luxury homes/villas.",
-  "finishing": "short finishing style observed, e.g. Duco Klasik, Natural Jati Doff, Salak Brown, or Emas Klasik",
-  "color": "short color description in Indonesian",
-  "image_alts": ["6 short descriptive Indonesian alt texts for 6 angles of this door"]
+  "description": "1-2 concise Indonesian SEO sentences mentioning Pintu Kayu Jati Klasik Duco & actual visual details (max 150 chars).",
+  "h2_main": "1 unique Indonesian H2 heading containing 'Pintu Kayu Jati Klasik Duco' tailored to this door's visual style.",
+  "intro_p1": "1 unique Indonesian paragraph (2-3 sentences) describing what is actually seen in the photos of this Pintu Kayu Jati Klasik Duco.",
+  "intro_p2": "1 unique Indonesian paragraph (2-3 sentences) highlighting Sultan Furniture Jepara bespoke craftsmanship for 'Pintu Kayu Jati Klasik Duco'.",
+  "h3_1": "1 unique Indonesian H3 heading about kiln-dry teak construction for Pintu Kayu Jati Klasik Duco.",
+  "p_h3_1": "1 unique Indonesian paragraph (2-3 sentences) explaining kiln-dry Perhutani teak strength (10-12% MC) & joinery.",
+  "h3_2": "1 unique Indonesian H3 heading about custom frame sizing & duco color options for Pintu Kayu Jati Klasik Duco.",
+  "p_h3_2": "1 unique Indonesian paragraph (2-3 sentences) explaining bespoke frame dimensions, architrave, and duco finishing matching the photo.",
+  "h3_3": "1 unique Indonesian H3 heading about care & maintenance for Pintu Kayu Jati Klasik Duco.",
+  "p_h3_3": "1 short Indonesian lead-in sentence introducing care tips for Pintu Kayu Jati Klasik Duco.",
+  "finishing": "short finishing style observed directly from the photo",
+  "color": "exact color observed in Indonesian",
+  "image_alts": ["6 short specific Indonesian visual descriptions matching Foto 1..6 (DO NOT repeat product title prefix; focus on what is visible in each photo)"],
+  "image_titles": ["6 short Indonesian camera-angle/focus labels matching Foto 1..6 (e.g. Tampak Depan Pintu Ganda Duco Putih)"],
+  "image_captions": ["6 natural 1-sentence Indonesian captions explaining the exact visual details seen in Foto 1..6"]
 }
 Rules:
-- Do NOT invent dimensions or prices (price is fixed at Rp 500.000.000).
-- Write natural, non-repetitive Indonesian suitable for luxury architectural doors.
+- Focus strictly on what is ACTUALLY visible in each attached image.
+- SEO MUST target 'Pintu Kayu Jati Klasik Duco'.
+- Do NOT invent dimensions or cheap prices.
 """
 
 
@@ -106,7 +127,7 @@ def group_images(paths: list[Path], group_size: int = 6) -> list[list[Path]]:
 
 def make_cache_key(image_path: Path, model: str) -> str:
     st = image_path.stat()
-    raw = f"pintu_v1|{image_path.name}|{st.st_size}|{int(st.st_mtime)}|{model}"
+    raw = f"pintu_v2|{image_path.name}|{st.st_size}|{int(st.st_mtime)}|{model}"
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
@@ -152,25 +173,27 @@ def analyze_image_local(
     model: str = DEFAULT_OLLAMA_MODEL,
     host: str = DEFAULT_OLLAMA_HOST,
     product_hint: str = "",
-    timeout: int = 120,
+    timeout: int = 150,
+    image_paths: list[Path] | None = None,
 ) -> dict:
-    b64 = encode_image_for_ollama_memory_only(image_path, max_side=448)
+    targets = list(image_paths[:6]) if image_paths else [image_path]
+    b64_list = [encode_image_for_ollama_memory_only(p, max_side=576) for p in targets]
     user_prompt = (
-        "Analisa foto pintu kayu jati ukir klasik mewah produksi Sultan Furniture Jepara ini. "
-        "Buat variasi deskripsi singkat dan 2 paragraf pengantar yang natural dalam bahasa Indonesia."
+        f"Analisa dengan teliti {len(b64_list)} foto Pintu Kayu Jati Klasik Duco produksi Sultan Furniture Jepara ini secara berurutan (Foto 1 sampai Foto {len(b64_list)}). "
+        "Jelaskan detail visual nyata tiap foto (warna cat duco, model pintu tunggal/ganda, ukiran/profil panel, kusen, handle, sudut kamera) untuk mengisi image_alts, image_titles, image_captions, serta variasi H2/H3/paragraf SEO."
         + (f" Konteks: {product_hint}" if product_hint else "")
     )
     payload = {
         "model": model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt, "images": [b64]},
+            {"role": "user", "content": user_prompt, "images": b64_list},
         ],
         "stream": False,
         "think": False,
         "format": "json",
         "keep_alive": "30m",
-        "options": {"temperature": 0.45, "num_ctx": 1800, "num_predict": 750, "num_batch": 512},
+        "options": {"temperature": 0.45, "num_ctx": 2800, "num_predict": 1100, "num_batch": 512},
     }
     req = urllib.request.Request(
         host.rstrip("/") + "/api/chat",
@@ -198,31 +221,54 @@ def _get_or_assign_sku(group_key: str, sku_prefix: str = "Sultan-Pintu") -> str:
     return sku
 
 
+def _ensure_seo_kw(text: str, fallback: str) -> str:
+    t = clean_text(text)
+    if not t:
+        return fallback
+    if "pintu kayu jati klasik duco" not in t.lower():
+        t = f"{t} — Pintu Kayu Jati Klasik Duco"
+    return t
+
+
 def normalize_ai_result(raw: dict, group: list[Path], seq_index: int, sku_prefix: str = "Sultan-Pintu") -> dict:
-    # Judul, slug, label, harga, dan format SKU DIKUNCI — tidak boleh diganti Ollama
+    # Judul, slug, label, harga fantastis, dan format SKU DIKUNCI
     locked_title = f"{LOCKED_TITLE_PREFIX} - {seq_index}"
     locked_slug = slugify(locked_title, limit=65)
     lead_name = group[0].name
     sku = _get_or_assign_sku(lead_name, sku_prefix=sku_prefix)
+    fantastic_price = FANTASTIC_PRICES_IDR[max(0, seq_index - 1) % len(FANTASTIC_PRICES_IDR)]
 
     desc = clean_text(raw.get("description")) or (
-        f"{locked_title} produksi pengrajin Sultan Furniture Jepara dari kayu jati oven kiln-dry, ukiran relief 3D halus, ukuran custom."
+        f"{locked_title} — Pintu Kayu Jati Klasik Duco mewah karya Sultan Furniture Jepara dari kayu jati oven kiln-dry."
     )
+    if "pintu kayu jati klasik duco" not in desc.lower():
+        desc = f"Pintu Kayu Jati Klasik Duco: {desc}"
     alts = [clean_text(x) for x in (raw.get("image_alts") or []) if clean_text(x)]
+    img_titles = [clean_text(x) for x in (raw.get("image_titles") or []) if clean_text(x)]
+    img_captions = [clean_text(x) for x in (raw.get("image_captions") or []) if clean_text(x)]
     return {
         "sku": sku,
         "title": locked_title,
         "labels": list(LOCKED_LABELS),
-        "category": "Pintu Kayu Jati Klasik Ukir / Pintu Utama",
-        "price_idr": "500000000",
-        "finishing": clean_text(raw.get("finishing")) or "Natural Jati Doff / Duco Klasik",
-        "color": clean_text(raw.get("color")) or "Natural Kayu Jati / Duco Klasik",
+        "category": "Pintu Kayu Jati Klasik Duco / Pintu Utama Mewah",
+        "price_idr": fantastic_price,
+        "finishing": clean_text(raw.get("finishing")) or "Cat Duco Klasik Premium",
+        "color": clean_text(raw.get("color")) or "Putih Gading Duco / Natural Jati Klasik",
         "seo_slug": locked_slug,
         "image_files": [p.name for p in group],
         "description": desc[:150],
+        "h2_main": clean_text(raw.get("h2_main")),
         "intro_p1": clean_text(raw.get("intro_p1")),
         "intro_p2": clean_text(raw.get("intro_p2")),
+        "h3_1": clean_text(raw.get("h3_1")),
+        "p_h3_1": clean_text(raw.get("p_h3_1")),
+        "h3_2": clean_text(raw.get("h3_2")),
+        "p_h3_2": clean_text(raw.get("p_h3_2")),
+        "h3_3": clean_text(raw.get("h3_3")),
+        "p_h3_3": clean_text(raw.get("p_h3_3")),
         "image_alts": alts[:6],
+        "image_titles": img_titles[:6],
+        "image_captions": img_captions[:6],
     }
 
 
@@ -290,7 +336,7 @@ def scan_folder_to_catalog(
 
         print(f"[OLLAMA PINTU] Menganalisa grup #{idx}: {lead.name} ({len(grp)} foto)...")
         try:
-            raw = analyze_image_local(lead, model=model, host=host, product_hint=product_hint)
+            raw = analyze_image_local(lead, model=model, host=host, product_hint=product_hint, image_paths=grp)
             cache[ck] = raw
             save_json_dict(DEFAULT_CACHE_FILE, cache)
             new_items.append(normalize_ai_result(raw, grp, seq_index=idx, sku_prefix=sku_prefix))

@@ -61,7 +61,7 @@ def generate_feed() -> int:
                     "link": clean_ws(row.get("live_url")),
                     "image_link": imgs[0],
                     "additional_images": imgs[1:6],
-                    "price": "500000000.00 IDR",
+                    "price": f"{int(re.sub(r'[^0-9]', '', str(pinfo.get('price_idr') or '850000000')) or '850000000')}.00 IDR",
                     "category": "Hardware > Building Materials > Doors",
                     "color": clean_ws(pinfo.get("color") or "Natural Kayu Jati / Duco Klasik"),
                     "material": "Kayu Jati Solid Perhutani (Tectona grandis) Oven Kiln-Dry",
