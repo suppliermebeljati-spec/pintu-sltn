@@ -1,4 +1,4 @@
-name: Suar Slab Google Shopping & Images SEO AI Estafet v4.2
+name: Pintu Kayu Jati Klasik Duco AI Vision (pintu-sltn)
 
 on:
   schedule:
@@ -6,8 +6,6 @@ on:
   push:
     paths:
       - "images/**"
-      - "local_vision_analyzer.py"
-      - "posted_manifest.json"
   workflow_dispatch:
     inputs:
       model:
@@ -23,26 +21,26 @@ on:
       sku_prefix:
         description: "Prefix kode SKU brand"
         required: true
-        default: "SF-SLAB"
+        default: "Sultan-Pintu"
         type: string
       product_hint:
         description: "Konteks produk untuk AI"
         required: false
-        default: "Suar Slab Furniture Supplier & Indonesia Suar Slab Furniture Supplier in Jepara - single-piece kiln-dried Samanea saman wood boards & live edge slabs with SVLK V-Legal and ISPM-15 crating."
+        default: "Pintu Kayu Jati Klasik Duco / Ukir produksi pengrajin Sultan Furniture Jepara, kayu jati Perhutani oven kiln-dry."
         type: string
       limit:
-        description: "Jumlah grup 6-foto BARU per run"
+        description: "Jumlah grup baru per run (default: 5)"
         required: true
         default: "5"
         type: string
       auto_chain:
-        description: "Estafet otomatis sampai semua grup foto habis?"
+        description: "Estafet otomatis sampai semua foto habis?"
         required: true
         default: true
         type: boolean
 
 concurrency:
-  group: ai-vision-scan-suarslab
+  group: ai-vision-scan-pintu-sltn
   cancel-in-progress: false
 
 permissions:
@@ -65,31 +63,31 @@ jobs:
           cache: "pip"
           cache-dependency-path: "requirements.txt"
 
-      - name: Cek cepat apakah ada grup foto baru yang belum di-AI
+      - name: Cek cepat apakah ada foto baru yang belum di-AI
         id: check_pending
         run: |
           mkdir -p images
           MODEL="${{ inputs.model || 'gemma4:e4b' }}"
           PENDING=$(python local_vision_analyzer.py --images-dir images --model "$MODEL" --group-size 6 --count-pending)
           echo "pending=$PENDING" >> "$GITHUB_OUTPUT"
-          echo "Jumlah grup baru yang perlu dibaca AI di GitHub: $PENDING"
+          echo "Jumlah grup pintu baru yang perlu dibaca AI: $PENDING"
 
-      - name: Install Pillow
+      - name: Install Pillow dari cache
         if: steps.check_pending.outputs.pending != '0'
         run: pip install --quiet pillow
 
-      - name: Turbo Cache Ollama + Model
+      - name: Turbo Cache Binari Ollama + Model
         if: steps.check_pending.outputs.pending != '0'
         uses: actions/cache@v5
         with:
           path: |
             ~/.ollama
             ~/.local/ollama
-          key: ollama-turbo-v42-${{ inputs.model || 'gemma4:e4b' }}
+          key: ollama-turbo-v2-${{ inputs.model || 'gemma4:e4b' }}
           restore-keys: |
-            ollama-turbo-v42-
+            ollama-turbo-v2-
 
-      - name: Siapkan & jalankan Ollama di Server GitHub
+      - name: Siapkan & jalankan Ollama
         if: steps.check_pending.outputs.pending != '0'
         run: |
           mkdir -p "$HOME/.local/ollama"
@@ -98,16 +96,23 @@ jobs:
             curl -fsSL https://ollama.com/install.sh | sh
             mkdir -p "$HOME/.local/ollama/bin" "$HOME/.local/ollama/lib"
             cp -a /usr/local/bin/ollama "$HOME/.local/ollama/bin/ollama"
-            if [ -d /usr/local/lib/ollama ]; then cp -a /usr/local/lib/ollama "$HOME/.local/ollama/lib/"; fi
+            if [ -d /usr/local/lib/ollama ]; then
+              cp -a /usr/local/lib/ollama "$HOME/.local/ollama/lib/"
+            fi
           else
             sudo mkdir -p /usr/local/bin /usr/local/lib
             sudo ln -sf "$HOME/.local/ollama/bin/ollama" /usr/local/bin/ollama
-            if [ -d "$HOME/.local/ollama/lib/ollama" ]; then sudo ln -sfn "$HOME/.local/ollama/lib/ollama" /usr/local/lib/ollama; fi
+            if [ -d "$HOME/.local/ollama/lib/ollama" ]; then
+              sudo ln -sfn "$HOME/.local/ollama/lib/ollama" /usr/local/lib/ollama
+            fi
           fi
 
           nohup ollama serve > /tmp/ollama.log 2>&1 &
           for i in $(seq 1 30); do
-            if curl -sf http://localhost:11434/api/tags > /dev/null; then break; fi
+            if curl -sf http://localhost:11434/api/tags > /dev/null; then
+              echo "Ollama siap di mesin cloud GitHub."
+              break
+            fi
             sleep 1
           done
 
@@ -116,42 +121,56 @@ jobs:
             ollama pull "$MODEL"
           fi
 
-      - name: Jalankan AI Vision Analyzer v4.2 (Suar Slab Furniture Supplier + Raw Slab/Suar Slab)
+      - name: Jalankan AI Vision Analyzer (Pintu Kayu Jati Klasik Duco)
         if: steps.check_pending.outputs.pending != '0'
         run: |
           MODEL="${{ inputs.model || 'gemma4:e4b' }}"
-          SKU_PREFIX="${{ inputs.sku_prefix || 'SF-SLAB' }}"
-          HINT="${{ inputs.product_hint || 'Suar Slab Furniture Supplier & Indonesia Suar Slab Furniture Supplier in Jepara - single-piece kiln-dried Samanea saman wood boards & live edge slabs with SVLK V-Legal and ISPM-15 crating.' }}"
+          SKU_PREFIX="${{ inputs.sku_prefix || 'Sultan-Pintu' }}"
+          HINT="${{ inputs.product_hint || 'Pintu Kayu Jati Klasik Duco / Ukir produksi pengrajin Sultan Furniture Jepara, kayu jati Perhutani oven kiln-dry.' }}"
           LIMIT="${{ inputs.limit || '5' }}"
-          python local_vision_analyzer.py             --images-dir images             --output-json products_plan_ai.json             --output-csv katalog_ai.csv             --model "$MODEL"             --sku-prefix "$SKU_PREFIX"             --product-hint "$HINT"             --limit "$LIMIT"             --group-size 6
+          python local_vision_analyzer.py \
+            --images-dir images \
+            --output-json products_plan_ai.json \
+            --output-csv katalog_ai.csv \
+            --model "$MODEL" \
+            --sku-prefix "$SKU_PREFIX" \
+            --product-hint "$HINT" \
+            --limit "$LIMIT" \
+            --group-size 6
 
-      - name: Simpan hasil JSON & CSV ke repositori GitHub (anti-bentrok)
+      - name: Simpan hasil JSON & CSV ke repositori pintu-sltn
         if: steps.check_pending.outputs.pending != '0'
         run: |
           git config user.name "suppliermebeljati-spec"
           git config user.email "suppliermebeljati@gmail.com"
           git add products_plan_ai.json katalog_ai.csv ai_vision_cache.json sku_registry.json
           if git diff --cached --quiet; then
-            echo "Tidak ada perubahan untuk di-commit."
-          else
-            git commit -m "seo(v4.2): update Suar Slab Furniture Supplier & Raw Slab/Suar Slab catalog"
-            for attempt in 1 2 3; do
-              git pull --rebase --autostash origin main || true
-              if git push origin main; then
-                echo "[PUSH OK] Katalog v4.2 tersimpan ke suppliermebeljati-spec/slab."
-                break
-              fi
-              sleep 3
-            done
+            echo "Tidak ada perubahan baru untuk di-commit."
+            exit 0
           fi
+          git commit -m "chore(pintu-sltn): update katalog Pintu Kayu Jati Klasik Duco"
+          git pull --rebase --autostash origin main
+          git push origin main
+          echo "[PUSH OK] Katalog Pintu Kayu Jati Klasik Duco tersimpan ke suppliermebeljati-spec/pintu-sltn."
 
-      - name: Estafet otomatis jika masih ada grup foto tersisa
-        if: steps.check_pending.outputs.pending != '0' && (inputs.auto_chain == true || github.event_name == 'push' || github.event_name == 'schedule')
+      - name: Estafet otomatis ke batch berikutnya
+        if: steps.check_pending.outputs.pending != '0'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           MODEL="${{ inputs.model || 'gemma4:e4b' }}"
+          SKU_PREFIX="${{ inputs.sku_prefix || 'Sultan-Pintu' }}"
+          HINT="${{ inputs.product_hint || 'Pintu Kayu Jati Klasik Duco / Ukir produksi pengrajin Sultan Furniture Jepara, kayu jati Perhutani oven kiln-dry.' }}"
+          LIMIT="${{ inputs.limit || '5' }}"
+          AUTO_CHAIN="${{ github.event_name != 'workflow_dispatch' || inputs.auto_chain }}"
+          BEFORE="${{ steps.check_pending.outputs.pending }}"
           REMAINING=$(python local_vision_analyzer.py --images-dir images --model "$MODEL" --group-size 6 --count-pending)
-          if [ "$REMAINING" != "0" ]; then
-            gh workflow run ai_scan_images.yml --ref main -f model="$MODEL" -f limit="${{ inputs.limit || '5' }}" -f auto_chain=true
+          if [ "$AUTO_CHAIN" = "true" ] && [ "$REMAINING" -gt 0 ] && [ "$REMAINING" -lt "$BEFORE" ]; then
+            gh workflow run ai_scan_images.yml \
+              --ref main \
+              -f model="$MODEL" \
+              -f sku_prefix="$SKU_PREFIX" \
+              -f product_hint="$HINT" \
+              -f limit="$LIMIT" \
+              -f auto_chain="true"
           fi
