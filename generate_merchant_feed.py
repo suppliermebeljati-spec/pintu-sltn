@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-GOOGLE SHOPPING / MERCHANT CENTER XML FEED GENERATOR v4.0
-Otomatis menghasilkan `google_shopping_feed.xml` (format RSS 2.0 Google Merchant Specification)
-dari seluruh produk yang sudah terbit di `posted_log.json` + katalog `products_plan_ai.json`.
-Bisa langsung di-host di GitHub Pages / Cloudflare / Blogger agar produk dan gambar cepat masuk Google Shopping!
+GOOGLE SHOPPING / MERCHANT CENTER XML FEED GENERATOR — PINTU KAYU JATI KLASIK DUCO
+Menghasilkan `google_shopping_feed.xml` dari `posted_log.json` + `products_plan_ai.json`.
 """
 
 import html
@@ -15,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent
 POSTED_LOG = BASE_DIR / "posted_log.json"
 PLAN_AI = BASE_DIR / "products_plan_ai.json"
 OUT_XML = BASE_DIR / "google_shopping_feed.xml"
-SITE_URL = "https://suarslab.furnituresultan.com"
+SITE_URL = "https://www.furnituresultan.com"
 
 
 def clean_ws(v) -> str:
@@ -47,26 +45,27 @@ def generate_feed() -> int:
             for row in ldata.get("posted", []):
                 if row.get("is_draft"):
                     continue
-                sku = clean_ws(row.get("sku")).upper()
-                if not sku or sku in seen_skus:
+                sku = clean_ws(row.get("sku"))
+                sku_key = sku.upper()
+                if not sku or sku_key in seen_skus:
                     continue
-                seen_skus.add(sku)
-                pinfo = plan_by_sku.get(sku, {})
+                seen_skus.add(sku_key)
+                pinfo = plan_by_sku.get(sku_key, {})
                 imgs = [to_hd_url(x) for x in (row.get("images") or []) if clean_ws(x) and "/s320/" not in x]
                 if not imgs:
                     continue
                 entries.append({
                     "id": sku,
                     "title": clean_ws(row.get("title") or pinfo.get("title")),
-                    "description": clean_ws(pinfo.get("description") or f"{row.get('title')} - Kiln-dried Indonesian Suar wood slab (Samanea saman) by Sultan Furniture Jepara."),
+                    "description": clean_ws(pinfo.get("description") or f"{row.get('title')} produksi pengrajin Sultan Furniture Jepara dari kayu jati oven kiln-dry, ukiran relief 3D halus."),
                     "link": clean_ws(row.get("live_url")),
                     "image_link": imgs[0],
                     "additional_images": imgs[1:6],
-                    "price": f"{clean_ws(pinfo.get('price_usd') or '1850')}.00 USD",
-                    "category": clean_ws(pinfo.get("google_product_category") or "Furniture > Tables > Kitchen & Dining Room Tables"),
-                    "color": clean_ws(pinfo.get("color") or "Natural Dark Brown Heartwood & Golden Sapwood"),
-                    "material": "Solid Indonesian Suar Wood (Samanea saman)",
-                    "weight": f"{pinfo.get('weight_kg', 135)} kg",
+                    "price": "500000000.00 IDR",
+                    "category": "Hardware > Building Materials > Doors",
+                    "color": clean_ws(pinfo.get("color") or "Natural Kayu Jati / Duco Klasik"),
+                    "material": "Kayu Jati Solid Perhutani (Tectona grandis) Oven Kiln-Dry",
+                    "weight": "120 kg",
                 })
         except Exception:
             pass
@@ -88,11 +87,11 @@ def generate_feed() -> int:
       <g:condition>new</g:condition>
       <g:availability>preorder</g:availability>
       <g:price>{html.escape(e['price'])}</g:price>
-      <g:brand>Sultan Furniture</g:brand>
+      <g:brand>Sultan Furniture Jepara</g:brand>
       <g:mpn>{html.escape(e['id'])}</g:mpn>
       <g:identifier_exists>no</g:identifier_exists>
       <g:google_product_category>{html.escape(e['category'])}</g:google_product_category>
-      <g:product_type>Furniture &gt; Solid Wood Tables &gt; Live Edge Suar Slabs</g:product_type>
+      <g:product_type>Furniture &gt; Pintu Kayu Jati &gt; Pintu Kayu Jati Klasik Duco</g:product_type>
       <g:color>{html.escape(e['color'])}</g:color>
       <g:material>{html.escape(e['material'])}</g:material>
       <g:shipping_weight>{html.escape(e['weight'])}</g:shipping_weight>
@@ -102,9 +101,9 @@ def generate_feed() -> int:
     xml_doc = f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
   <channel>
-    <title>Sultan Furniture - Indonesia Suar Slab Export Catalog</title>
+    <title>Sultan Furniture Jepara - Katalog Pintu Kayu Jati Klasik Duco</title>
     <link>{SITE_URL}/</link>
-    <description>Single-piece kiln-dried Indonesian Suar wood (Samanea saman) dining tables and live edge slabs from Jepara, Indonesia.</description>
+    <description>Pintu Kayu Jati Klasik Duco dan Pintu Utama Ukir Jepara dari kayu jati Perhutani oven kiln-dry.</description>
 {chr(10).join(items_xml)}
   </channel>
 </rss>
