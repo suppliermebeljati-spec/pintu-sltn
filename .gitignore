@@ -1,0 +1,28 @@
+# Rahasia & Profil Browser
+.env
+chrome_bot_profile/
+chrome_bot_profile_*/
+
+# Script & Log Selenium Lokal (Tidak perlu masuk GitHub)
+blogger_selenium_auto_upload.py
+full_auto_blogger.py
+seo_copywriting_engine.py
+sync_24jam.py
+JALAN_SELENIUM_UPLOAD.bat
+MULAI_AUTO_24JAM.bat
+PASANG_AUTOSTART_WINDOWS.bat
+OPTIMASI_GAMBAR_HD.bat
+RESET_DAN_UPLOAD_GITHUB.bat
+
+# Data Kerja Sementara & Log Lokal
+drafts/
+images_posted/
+images/_corrupt/
+__pycache__/
+*.pyc
+*.log
+daily_schedule_state.json
+posted_log.json
+image_urls_map.json
+slug_counters.json
+menunggu
