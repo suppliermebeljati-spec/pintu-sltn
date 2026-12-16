@@ -1,17 +1,18 @@
-# Suar Slab Sultan Furniture v4.0 — Google Shopping & Google Images SEO Engine
+# Pintu Kayu Jati Klasik Duco AI Vision & Auto Blogger (`pintu-sltn`)
 
-Sistem otomatisasi katalog & publikasi Blogger untuk **Sultan Furniture · Suar Slab** (`https://suarslab.furnituresultan.com/`) yang dirancang khusus agar:
-1. **Seluruh 6 foto per produk moncer dan terindeks penuh di Google Images** (tidak hanya 1 thumbnail).
-2. **Lolos standar Google Merchant Center / Google Shopping** (`Product` Schema + `google_shopping_feed.xml` RSS 2.0).
-3. **100% Unik per Produk** (judul deskriptif, dimensi pasti `cm` & `inci`, berat bersih `kg`, SKU `SF-SLAB-XXX`, dan narasi editorial terpisah).
+Pipeline lengkap untuk **Sultan Klasik Furniture** (`https://www.furnituresultan.com/`):
+1. **GitHub Actions + Ollama Vision (`gemma4:e4b`)**: Memindai foto pintu di `images/` dan menghasilkan katalog JSON/CSV otomatis.
+2. **Selenium Auto Blogger dengan Rotasi 2 Chrome Profile**: Mempublikasikan katalog ke Blogger secara otomatis dan berpindah ke `Profile 2` seketika apabila `Profile 1` terkena limit posting harian Blogger.
 
-## Perubahan Utama di v4.0
-- **Bongkar Grid Penumpuk `.sf-slab-row`:** Ke-6 foto HD (`1200x800` px `/s1600/` WebP) kini disebar ke dalam 6 sub-bagian editorial ber-heading `<h2>` dengan paragraf kontekstual, `<figcaption>`, dan atribut `alt` spesifik di tiap foto sehingga Google Images mengindeks ke-6 gambar secara terpisah.
-- **Google Merchant Center XML Feed (`google_shopping_feed.xml`):** Otomatis di-generate oleh `generate_merchant_feed.py` setiap kali postingan baru terbit dan di-push ke GitHub (`https://raw.githubusercontent.com/suppliermebeljati-spec/slab/main/google_shopping_feed.xml`) sehingga bisa langsung ditautkan ke Google Merchant Center.
-- **Rich Snippet Product Lengkap:** JSON-LD `Product` kini mencantumkan `@id`, `offers.url` menuju permalink produk spesifik, `weight` (`KGM`), `width`/`depth`/`height` (`CMT`), `shippingDetails` multi-negara (`US, CA, AU, GB, DE, NL, AE, SG`), dan `hasMerchantReturnPolicy`.
-- **Optimasi Gambar HD Paralel (`prepare_hd_images.py`):** Otomatis mengonversi foto ke `1200x800` px WebP dan mengkarantina file korup (seperti `suar-slab-33b.webp`) ke `images/_corrupt/`.
-
-## Cara Menjalankan
-1. Ekstrak seluruh isi ZIP ini ke folder kerja Anda (`D:\furniture\Sultan Furniture Suar Slab\`) dan timpa file lama.
-2. Jalankan `MULAI_AUTO_24JAM.bat` (otomatis optimasi foto HD -> push ke GitHub -> estafet AI Vision v4.0 di GitHub Actions -> upload Selenium terjadwal 15 post/hari -> update `google_shopping_feed.xml`).
-3. Daftarkan URL raw `google_shopping_feed.xml` dari repo GitHub ke akun **Google Merchant Center** (Free Listings / Google Shopping) untuk mempercepat tampilnya produk dan foto di Google Shopping.
+## Cara Menggunakan Rotasi 2 Chrome Profile
+1. Edit `chrome_profiles_config.json` dan masukkan URL dashboard Blogger Anda (`https://www.blogger.com/blog/posts/ID_BLOG_ANDA`).
+2. Jalankan login awal untuk kedua profile Chrome:
+   ```bash
+   python blogger_dual_profile_uploader.py --setup-login
+   ```
+   Login menggunakan Akun Google 1 di jendela pertama (pastikan akun tersebut sudah diundang sebagai Admin/Author di blog Anda), lalu login Akun Google 2 di jendela kedua.
+3. Jalankan auto-upload harian:
+   ```bash
+   python blogger_dual_profile_uploader.py
+   ```
+   Jika `Profile 1` mencapai `daily_limit` atau muncul pesan limit Blogger di layar, bot otomatis menutup `Profile 1` dan melanjutkan sisa antrean menggunakan `Profile 2`.
